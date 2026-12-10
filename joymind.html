@@ -153,6 +153,7 @@
 
 <script>
 const WORKER_URL = "https://joymind-worker.joyflow-navin.workers.dev/ask";
+const REQUEST_TIMEOUT_MS = 30000;
 
 const chatMessages = document.getElementById("chatMessages");
 const chatForm = document.getElementById("chatForm");
@@ -214,22 +215,42 @@ chatForm.addEventListener("submit", async (e) => {
 
   const loadingMsg = addMessage("Thinking...", "bot");
   loadingMsg.classList.add("thinking");
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
     const res = await fetch(WORKER_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question }),
+      signal: controller.signal,
     });
 
-    if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+    if (!res.ok) {
+      throw new Error(`JoyMind's service returned an error (HTTP ${res.status}). Please try again later.`);
+    }
 
-    const data = await res.json();
-    showAnswer(loadingMsg, data.answer || "Sorry, I couldn't find an answer to that.");
+    let data;
+    try {
+      data = await res.json();
+    } catch {
+      throw new Error("JoyMind received an invalid response. Please try again later.");
+    }
+
+    if (!data || typeof data !== "object" || typeof data.answer !== "string" || !data.answer.trim()) {
+      throw new Error("JoyMind's service didn't return an answer. Please try again later.");
+    }
+    showAnswer(loadingMsg, data.answer);
   } catch (err) {
-    showAnswer(loadingMsg, "Something went wrong reaching JoyMind. Please try again in a moment.");
+    const message = err.name === "AbortError"
+      ? "JoyMind took too long to respond. Please try again later."
+      : err instanceof TypeError
+        ? "Couldn't connect to JoyMind. The service may be unavailable; please try again later."
+        : err.message || "Something went wrong reaching JoyMind. Please try again later.";
+    showAnswer(loadingMsg, message);
     console.error(err);
   } finally {
+    clearTimeout(timeoutId);
     chatSendBtn.disabled = false;
     chatInput.focus();
   }
