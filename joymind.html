@@ -6,13 +6,13 @@
 <title>JoyMind — Ask About Navin's Projects</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 
 <!-- New: bold simple font + word-by-word reveal for bot answers.
      Placed after style.css so it overrides earlier rules. -->
 <style>
-  .chat-message-bot {
+  .joymind-page .chat-message-bot {
     font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     font-weight: 600;
     white-space: pre-wrap; /* keeps line breaks from the answer */
@@ -30,7 +30,7 @@
   }
 
   /* Gentle pulse while waiting for the Worker */
-  .chat-message-bot.thinking {
+  .joymind-page .chat-message-bot.thinking {
     animation: thinkingPulse 1.2s ease-in-out infinite;
   }
   @keyframes thinkingPulse {
@@ -41,16 +41,789 @@
   /* Respect people who turn off motion on their device */
   @media (prefers-reduced-motion: reduce) {
     .word { animation: none; opacity: 1; transform: none; }
-    .chat-message-bot.thinking { animation: none; }
+    .joymind-page .chat-message-bot.thinking { animation: none; }
+  }
+</style>
+<style>
+  body.joymind-page {
+    --jm-ink: #102b59;
+    --jm-muted: #586b88;
+    --jm-blue: #3478ed;
+    --jm-blue-dark: #1d59c7;
+    --jm-yellow: #ffbd36;
+    --jm-line: #dce7fa;
+    --jm-paper: #fffefa;
+    background:
+      radial-gradient(ellipse at 86% 9%, rgba(196, 218, 255, .62), transparent 30rem),
+      radial-gradient(ellipse at 8% 30%, rgba(229, 239, 255, .78), transparent 24rem),
+      #fffefa;
+    color: var(--jm-ink);
+    font-family: "DM Sans", "Inter", sans-serif;
+  }
+
+  .joymind-page .nav {
+    background: rgba(255, 254, 250, .88);
+    border-bottom-color: rgba(16, 43, 89, .09);
+    backdrop-filter: blur(16px);
+  }
+
+  .joymind-page .nav-inner {
+    max-width: 1200px;
+  }
+
+  .joymind-page .brand {
+    color: var(--jm-ink);
+    font: 900 25px/1 "Nunito", sans-serif;
+    letter-spacing: -.06em;
+  }
+
+  .joymind-page .brand-icon {
+    background: #e8f1ff;
+    padding: 3px;
+  }
+
+  .joymind-page .nav-tabs {
+    background: rgba(255, 255, 255, .78);
+    border-color: var(--jm-line);
+    border-radius: 999px;
+    padding: 5px;
+  }
+
+  .joymind-page .nav-tab {
+    color: #536884;
+    border-radius: 999px;
+    font-family: "DM Sans", sans-serif;
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .joymind-page .nav-tab:hover {
+    color: var(--jm-blue-dark);
+    background: #eff5ff;
+  }
+
+  .joymind-page .nav-tab.active {
+    color: #fff;
+    background: var(--jm-blue);
+  }
+
+  .joymind-page .nav-cta,
+  .joymind-page .btn-primary {
+    background: var(--jm-blue);
+    color: #fff;
+    border-radius: 999px;
+    box-shadow: 0 8px 20px rgba(52, 120, 237, .22);
+    font-family: "DM Sans", sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .joymind-page .nav-cta:hover,
+  .joymind-page .btn-primary:hover {
+    background: var(--jm-blue-dark);
+    box-shadow: 0 12px 26px rgba(52, 120, 237, .28);
+  }
+
+  .joymind-hero {
+    padding: 68px 24px 54px;
+    text-align: left;
+  }
+
+  .joymind-hero .hero-inner {
+    max-width: 1200px;
+    display: grid;
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+    align-items: center;
+    gap: clamp(32px, 6vw, 82px);
+  }
+
+  .joymind-hero-copy {
+    position: relative;
+    z-index: 1;
+    padding: 18px 0;
+  }
+
+  .joymind-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 20px;
+    color: var(--jm-blue-dark);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .04em;
+  }
+
+  .joymind-kicker::before {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--jm-yellow);
+    box-shadow: 0 0 0 5px rgba(255, 189, 54, .2);
+    content: "";
+  }
+
+  .joymind-hero h1 {
+    margin-bottom: 0;
+    color: var(--jm-ink);
+    font: 900 clamp(58px, 8vw, 94px)/.98 "Nunito", sans-serif;
+    letter-spacing: -.075em;
+  }
+
+  .joymind-mantra {
+    position: relative;
+    display: table;
+    margin: 11px 0 22px;
+    color: var(--jm-ink);
+    font: 800 clamp(22px, 3.2vw, 34px)/1.2 "Nunito", sans-serif;
+    letter-spacing: -.035em;
+  }
+
+  .joymind-mantra::after {
+    position: absolute;
+    right: 0;
+    bottom: -7px;
+    left: 0;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--jm-yellow);
+    content: "";
+    transform: rotate(-1.5deg);
+  }
+
+  .joymind-hero .hero-tagline {
+    max-width: 510px;
+    margin: 25px 0 26px;
+    color: var(--jm-muted);
+    font-size: 17px;
+    line-height: 1.7;
+  }
+
+  .joymind-hero-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .joymind-hero-actions .btn {
+    min-height: 50px;
+    padding: 14px 23px;
+    font-size: 15px;
+  }
+
+  .joymind-free-note {
+    color: var(--jm-muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .joymind-art {
+    position: relative;
+    min-height: 425px;
+    isolation: isolate;
+  }
+
+  .joymind-art::before {
+    position: absolute;
+    z-index: -1;
+    inset: 8% 5% 4% 5%;
+    border-radius: 48% 52% 43% 57% / 47% 42% 58% 53%;
+    background: linear-gradient(140deg, #e8f1ff, #dce9ff 58%, #f0eaff);
+    content: "";
+    transform: rotate(-4deg);
+  }
+
+  .study-card {
+    position: absolute;
+    overflow: hidden;
+    border: 2px solid #a9c5fa;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, .94);
+    box-shadow: 0 18px 42px rgba(42, 84, 150, .12);
+  }
+
+  .study-card h2 {
+    color: var(--jm-ink);
+    font: 800 17px/1.2 "Nunito", sans-serif;
+    letter-spacing: -.02em;
+  }
+
+  .study-cycle {
+    top: 3%;
+    left: 3%;
+    width: 52%;
+    padding: 17px 18px 10px;
+    transform: rotate(-5deg);
+  }
+
+  .study-body {
+    top: 1%;
+    right: 2%;
+    width: 34%;
+    padding: 14px 13px 10px;
+    transform: rotate(5deg);
+  }
+
+  .study-map {
+    right: 0;
+    bottom: 3%;
+    width: 48%;
+    padding: 16px;
+    transform: rotate(3deg);
+  }
+
+  .study-flow {
+    bottom: 2%;
+    left: 2%;
+    width: 42%;
+    padding: 16px;
+    transform: rotate(-4deg);
+  }
+
+  .study-card svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .study-sticker {
+    position: absolute;
+    z-index: 2;
+    top: 44%;
+    left: 40%;
+    display: grid;
+    width: 84px;
+    height: 84px;
+    place-items: center;
+    border: 5px solid #fff;
+    border-radius: 28px;
+    background: linear-gradient(145deg, #ffc84e, #ffae21);
+    box-shadow: 0 12px 24px rgba(156, 102, 14, .2);
+    font-size: 44px;
+    transform: rotate(-10deg);
+  }
+
+  .joymind-chat-section {
+    position: relative;
+    padding: 36px 0 82px;
+  }
+
+  .joymind-chat-heading {
+    max-width: 760px;
+    margin: 0 auto 25px;
+    text-align: center;
+  }
+
+  .joymind-chat-heading .eyebrow,
+  .joymind-features .eyebrow {
+    color: var(--jm-blue-dark);
+    font-family: "DM Sans", sans-serif;
+    font-size: 12px;
+    letter-spacing: .13em;
+  }
+
+  .joymind-chat-heading h2,
+  .joymind-features h2 {
+    margin: 0 auto 10px;
+    color: var(--jm-ink);
+    font: 900 clamp(30px, 4vw, 43px)/1.1 "Nunito", sans-serif;
+    letter-spacing: -.045em;
+  }
+
+  .joymind-chat-heading p {
+    color: var(--jm-muted);
+    font-size: 15px;
+  }
+
+  .joymind-prompts {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 20px auto 16px;
+  }
+
+  .joymind-prompt {
+    padding: 9px 14px;
+    border: 1px solid #d5e3fb;
+    border-radius: 999px;
+    background: #fff;
+    color: #385477;
+    cursor: pointer;
+    font: 600 12px/1.3 "DM Sans", sans-serif;
+    transition: border-color .2s ease, background .2s ease, transform .2s ease;
+  }
+
+  .joymind-prompt:hover {
+    border-color: #8db4f6;
+    background: #f0f6ff;
+    transform: translateY(-2px);
+  }
+
+  .joymind-page .chat-container {
+    max-width: 760px;
+    padding: 22px;
+    border: 1px solid #dce7f7;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, .9);
+    box-shadow: 0 22px 60px rgba(37, 74, 129, .1);
+    backdrop-filter: blur(12px);
+  }
+
+  .joymind-page .chat-messages {
+    min-height: 116px;
+    max-height: 360px;
+    padding: 8px 4px 12px;
+  }
+
+  .joymind-page .chat-message {
+    border-radius: 16px;
+    font-family: "DM Sans", sans-serif;
+    font-size: 14px;
+  }
+
+  .joymind-page .chat-message-bot {
+    border-color: #e2ebf8;
+    background: #f2f6fd;
+    color: #354c6d;
+    font-weight: 600;
+  }
+
+  .joymind-page .chat-message-user {
+    border-radius: 16px 16px 4px 16px;
+    background: var(--jm-blue);
+  }
+
+  .joymind-page .chat-input-row {
+    gap: 11px;
+    padding: 7px;
+    border: 1px solid #dce7f7;
+    border-radius: 16px;
+    background: #fff;
+  }
+
+  .joymind-page .chat-input {
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--jm-ink);
+    font-family: "DM Sans", sans-serif;
+    font-size: 15px;
+  }
+
+  .joymind-page .chat-input:focus {
+    border-color: transparent;
+    outline: 2px solid transparent;
+  }
+
+  .joymind-page .chat-input::placeholder {
+    color: #8190a7;
+  }
+
+  .joymind-page .chat-send-btn {
+    border-radius: 12px;
+  }
+
+  .joymind-features {
+    padding: 72px 0 90px;
+    border-top: 1px solid rgba(32, 73, 132, .1);
+    background: linear-gradient(180deg, rgba(237, 244, 255, .54), rgba(255, 254, 250, 0));
+  }
+
+  .joymind-features .section-inner {
+    text-align: center;
+  }
+
+  .joymind-features h2 {
+    margin-bottom: 36px;
+  }
+
+  .joymind-features .feature-grid {
+    text-align: left;
+  }
+
+  .joymind-page .feature-card {
+    border-color: #e0e9f7;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 12px 30px rgba(43, 78, 127, .06);
+  }
+
+  .joymind-page .feature-card:hover {
+    border-color: #a9c5fa;
+    box-shadow: 0 18px 36px rgba(43, 91, 166, .12);
+  }
+
+  .joymind-page .feature-icon {
+    border: 0;
+    color: #fff;
+    font-size: 22px;
+  }
+
+  .joymind-page .feature-card h3 {
+    color: var(--jm-ink);
+    font: 800 20px/1.2 "Nunito", sans-serif;
+    letter-spacing: -.02em;
+  }
+
+  .joymind-page .feature-card p {
+    color: var(--jm-muted);
+  }
+
+  .joymind-page .footer {
+    border-top-color: rgba(32, 73, 132, .1);
+    background: #f4f7fc;
+  }
+
+  .joymind-page .footer-title {
+    color: var(--jm-ink);
+  }
+
+  .joymind-page .footer-sub,
+  .joymind-page .footer-copy {
+    color: var(--jm-muted);
+  }
+
+  .joymind-page .footer-copy a {
+    color: var(--jm-blue-dark) !important;
+  }
+
+  @media (max-width: 760px) {
+    .joymind-hero {
+      padding: 46px 20px 34px;
+    }
+
+    .joymind-hero .hero-inner {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .joymind-hero-copy {
+      padding: 10px 0 0;
+    }
+
+    .joymind-hero h1 {
+      font-size: clamp(58px, 15vw, 82px);
+    }
+
+    .joymind-hero .hero-tagline {
+      margin: 21px 0;
+      font-size: 15px;
+    }
+
+    .joymind-art {
+      width: min(100%, 520px);
+      min-height: clamp(290px, 76vw, 390px);
+      margin: 0 auto;
+    }
+
+    .study-card h2 {
+      font-size: 13px;
+    }
+
+    .study-cycle,
+    .study-map,
+    .study-flow {
+      padding: 11px;
+    }
+
+    .study-body {
+      padding: 10px;
+    }
+
+    .study-sticker {
+      width: 65px;
+      height: 65px;
+      border-radius: 22px;
+      font-size: 34px;
+    }
+
+    .joymind-chat-section {
+      padding-top: 22px;
+    }
+
+    .joymind-page .chat-container {
+      padding: 15px;
+    }
+  }
+
+  @media (max-width: 430px) {
+    .joymind-hero-actions {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .study-cycle {
+      width: 55%;
+    }
+
+    .study-body {
+      width: 36%;
+    }
+
+    .study-map {
+      width: 51%;
+    }
+
+    .study-flow {
+      width: 44%;
+    }
+
+    .joymind-prompt {
+      font-size: 11px;
+    }
+
+    .joymind-page .chat-input-row {
+      gap: 4px;
+    }
+
+    .joymind-page .chat-input {
+      padding: 11px 9px;
+      font-size: 13px;
+    }
+
+    .joymind-page .chat-send-btn {
+      padding: 11px 15px;
+    }
+  }
+
+  /* Keep the established JoyWeb dark-purple theme while using the new layout. */
+  body.joymind-page {
+    --jm-ink: var(--white);
+    --jm-muted: var(--text-secondary);
+    --jm-blue: var(--purple);
+    --jm-blue-dark: var(--purple-light);
+    --jm-line: var(--glass-border);
+    background: var(--black);
+    color: var(--white);
+    font-family: "Inter", -apple-system, sans-serif;
+  }
+
+  .joymind-page .nav {
+    background: rgba(11, 10, 18, .82);
+    border-bottom-color: var(--glass-border);
+  }
+
+  .joymind-page .brand {
+    color: var(--white);
+    font: 400 20px/1 "Bebas Neue", sans-serif;
+    letter-spacing: .08em;
+  }
+
+  .joymind-page .brand-icon {
+    background: transparent;
+    padding: 0;
+  }
+
+  .joymind-page .nav-tabs {
+    background: var(--paper);
+    border-color: var(--glass-border);
+    border-radius: 8px;
+    padding: 4px;
+  }
+
+  .joymind-page .nav-tab {
+    color: var(--text-secondary);
+    border-radius: 6px;
+    font-family: "Space Mono", monospace;
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+
+  .joymind-page .nav-tab:hover {
+    color: var(--white);
+    background: transparent;
+  }
+
+  .joymind-page .nav-tab.active {
+    color: var(--white);
+    background: var(--purple);
+  }
+
+  .joymind-page .nav-cta,
+  .joymind-page .btn-primary {
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--purple-light), var(--purple));
+    box-shadow: 0 8px 24px rgba(109, 93, 246, .4);
+    font-family: "Space Mono", monospace;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  .joymind-page .nav-cta:hover,
+  .joymind-page .btn-primary:hover {
+    background: linear-gradient(135deg, var(--purple-light), var(--purple));
+    box-shadow: 0 14px 36px rgba(109, 93, 246, .55);
+  }
+
+  .joymind-kicker {
+    color: var(--purple-light);
+  }
+
+  .joymind-kicker::before {
+    background: var(--purple);
+    box-shadow: 0 0 0 5px var(--purple-fill);
+  }
+
+  .joymind-hero h1 {
+    color: var(--white);
+    font-family: "Bebas Neue", sans-serif;
+    letter-spacing: .02em;
+  }
+
+  .joymind-mantra {
+    color: var(--white);
+    font-family: "Bebas Neue", sans-serif;
+    letter-spacing: .01em;
+  }
+
+  .joymind-mantra::after {
+    background: linear-gradient(90deg, var(--purple), var(--cyan));
+  }
+
+  .joymind-hero .hero-tagline {
+    color: var(--text-secondary);
+  }
+
+  .joymind-free-note {
+    color: var(--text-tertiary);
+  }
+
+  .joymind-art::before {
+    background: radial-gradient(ellipse at 40% 42%, rgba(109, 93, 246, .34), rgba(11, 10, 18, .2) 72%);
+  }
+
+  .study-card {
+    border-color: rgba(139, 124, 246, .72);
+    background: rgba(20, 18, 38, .92);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, .28);
+  }
+
+  .study-card h2 {
+    color: var(--white);
+  }
+
+  .study-sticker {
+    border-color: var(--black);
+    background: linear-gradient(145deg, var(--purple-light), var(--purple));
+    box-shadow: 0 12px 24px rgba(0, 0, 0, .3);
+  }
+
+  .joymind-chat-heading h2,
+  .joymind-features h2 {
+    color: var(--white);
+    font-family: "Bebas Neue", sans-serif;
+    letter-spacing: .01em;
+  }
+
+  .joymind-chat-heading p {
+    color: var(--text-secondary);
+  }
+
+  .joymind-chat-heading .eyebrow,
+  .joymind-features .eyebrow {
+    color: var(--purple-light);
+    font-family: "Space Mono", monospace;
+    letter-spacing: .16em;
+  }
+
+  .joymind-prompt {
+    border-color: var(--glass-border);
+    background: var(--glass-fill);
+    color: var(--text-secondary);
+  }
+
+  .joymind-prompt:hover {
+    border-color: var(--purple-border);
+    background: var(--purple-fill);
+  }
+
+  .joymind-page .chat-container {
+    border-color: var(--glass-border);
+    background: var(--glass-fill);
+    box-shadow: 0 12px 36px rgba(109, 93, 246, .18);
+  }
+
+  .joymind-page .chat-message-bot {
+    border-color: var(--glass-border);
+    background: rgba(255, 255, 255, .06);
+    color: var(--text-secondary);
+    font-family: "Inter", -apple-system, sans-serif;
+  }
+
+  .joymind-page .chat-message-user {
+    background: var(--purple);
+  }
+
+  .joymind-page .chat-input-row {
+    border-color: var(--glass-border);
+    background: rgba(255, 255, 255, .035);
+  }
+
+  .joymind-page .chat-input {
+    color: var(--white);
+    font-family: "Inter", -apple-system, sans-serif;
+  }
+
+  .joymind-page .chat-input::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  .joymind-features {
+    border-top-color: var(--glass-border);
+    background: linear-gradient(180deg, rgba(109, 93, 246, .06), transparent);
+  }
+
+  .joymind-page .feature-card {
+    border-color: var(--glass-border);
+    background: var(--glass-fill);
+    box-shadow: none;
+  }
+
+  .joymind-page .feature-card:hover {
+    border-color: var(--purple-border);
+    box-shadow: 0 16px 40px rgba(109, 93, 246, .25);
+  }
+
+  .joymind-page .feature-card h3 {
+    color: var(--white);
+    font-family: "Bebas Neue", sans-serif;
+    font-weight: 400;
+    letter-spacing: .02em;
+  }
+
+  .joymind-page .feature-card p {
+    color: var(--text-secondary);
+  }
+
+  .joymind-page .footer {
+    border-top-color: var(--glass-border);
+    background: transparent;
+  }
+
+  .joymind-page .footer-title {
+    color: var(--white);
+  }
+
+  .joymind-page .footer-sub,
+  .joymind-page .footer-copy {
+    color: var(--text-tertiary);
+  }
+
+  .joymind-page .footer-copy a {
+    color: var(--purple-light) !important;
   }
 </style>
 </head>
-<body>
+<body class="joymind-page">
 
 <nav class="nav">
   <div class="nav-inner">
     <div class="brand">
-      <svg viewBox="0 0 32 32" class="brand-icon" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 32 32" class="brand-icon" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
           <linearGradient id="joyGrad" x1="0" y1="0" x2="32" y2="32">
             <stop offset="0%" stop-color="#8B7CF6"/>
@@ -72,19 +845,85 @@
   </div>
 </nav>
 
-<header class="hero">
-  <div class="hero-glow"></div>
+<header class="hero joymind-hero">
   <div class="hero-inner">
-    <div class="hero-icon" style="background: var(--purple); display:flex; align-items:center; justify-content:center; font-size:40px;">🧠</div>
-    <h1>JoyMind</h1>
-    <p class="hero-tagline">
-      Ask questions about JoyFlow, Keystroke, and the Joy family of apps — answered live by an AI grounded in real project content.
-    </p>
+    <div class="joymind-hero-copy">
+      <div class="joymind-kicker">A little curiosity goes a long way</div>
+      <h1>JoyMind</h1>
+      <p class="joymind-mantra">Think. Ask. Understand.</p>
+      <p class="hero-tagline">
+        Your friendly AI for exploring ideas and getting to know the Joy family of apps. Ask a question and start learning.
+      </p>
+      <div class="joymind-hero-actions">
+        <a href="#chat" class="btn btn-primary">Ask JoyMind <span aria-hidden="true">→</span></a>
+        <span class="joymind-free-note">Curious minds welcome ✨</span>
+      </div>
+    </div>
+    <div class="joymind-art" role="img" aria-label="Colorful study cards showing a water cycle, a concept map, and a flowchart">
+      <article class="study-card study-cycle" aria-hidden="true">
+        <h2>The water cycle</h2>
+        <svg viewBox="0 0 250 130" fill="none">
+          <circle cx="210" cy="33" r="20" fill="#FFC94F"/>
+          <path d="M37 78c-13 0-19-9-15-19 3-8 12-11 20-8 5-15 29-15 34 1 11-2 19 5 17 14-1 8-8 12-17 12H37Z" fill="#BDE6FF" stroke="#4E9BF4" stroke-width="3"/>
+          <path d="M126 45c19-10 38-9 57-1m-4-10 8 10-13 4" stroke="#3478ED" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M193 65c4 11 2 22-4 32m11-5-12 9-5-13" stroke="#3478ED" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9 112c35-13 65-10 94-3 45 12 86 13 138 0v21H9v-18Z" fill="#7ED7C1"/>
+          <path d="M10 115c42-10 62-4 96 4 41 10 82 8 135-5v17H10v-16Z" fill="#53A8F5"/>
+          <path d="M51 83c-4 9-4 15 0 20m20-20c-4 9-4 15 0 20" stroke="#589AF4" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 7"/>
+        </svg>
+      </article>
+      <article class="study-card study-body" aria-hidden="true">
+        <h2>Big ideas, simply</h2>
+        <svg viewBox="0 0 140 172" fill="none">
+          <circle cx="70" cy="27" r="20" fill="#FFD4B7"/>
+          <path d="M49 24c1-21 41-29 44 2-8-4-12-10-15-15-4 8-15 13-29 13Z" fill="#78503D"/>
+          <path d="M47 57c7-8 15-12 23-12s17 4 23 12l18 37-18 9-9-19 7 63H49l7-63-9 19-18-9 18-37Z" fill="#FF8E79"/>
+          <path d="M63 57c4 6 10 6 15 0m-8 3v22m-10 6 9 10 10-10m-18 0-8 29m28-29 9 29" stroke="#C74E52" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M59 22h1m19 0h1" stroke="#18345F" stroke-width="4" stroke-linecap="round"/>
+          <path d="M65 34c4 4 9 4 13 0" stroke="#C85A4B" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </article>
+      <article class="study-card study-flow" aria-hidden="true">
+        <h2>Make it make sense</h2>
+        <svg viewBox="0 0 180 130" fill="none">
+          <rect x="64" y="6" width="52" height="25" rx="8" fill="#75BFFF"/>
+          <rect x="65" y="51" width="50" height="25" rx="8" fill="#FFD166"/>
+          <rect x="8" y="95" width="48" height="25" rx="8" fill="#89D8AF"/>
+          <rect x="67" y="95" width="48" height="25" rx="8" fill="#B49AF7"/>
+          <rect x="124" y="95" width="48" height="25" rx="8" fill="#69B6F4"/>
+          <path d="M90 31v15m0 0H32v42m58-42v42m0-42h58v42" stroke="#27528C" stroke-width="3"/>
+          <path d="m27 83 5 8 5-8m48 0 5 8 5-8m48 0 5 8 5-8" fill="#27528C"/>
+          <path d="M57 107h7m52 0h7" stroke="#27528C" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </article>
+      <article class="study-card study-map" aria-hidden="true">
+        <h2>Follow your ideas</h2>
+        <svg viewBox="0 0 190 135" fill="none">
+          <path d="M95 68 42 25M95 68 145 22M95 68 166 69M95 68l51 43M95 68 42 111M95 68 20 69" stroke="#58AFA0" stroke-width="3"/>
+          <rect x="64" y="48" width="63" height="40" rx="20" fill="#FFE17A" stroke="#E8AE35" stroke-width="3"/>
+          <text x="95.5" y="73" text-anchor="middle" fill="#71401E" font-size="13" font-weight="800" font-family="sans-serif">IDEAS</text>
+          <circle cx="39" cy="22" r="14" fill="#FFA882"/><circle cx="148" cy="20" r="13" fill="#FFD166"/>
+          <circle cx="168" cy="69" r="13" fill="#7ED7EF"/><circle cx="148" cy="114" r="13" fill="#89D8AF"/>
+          <circle cx="39" cy="113" r="13" fill="#B49AF7"/><circle cx="18" cy="69" r="13" fill="#80DCC7"/>
+        </svg>
+      </article>
+      <div class="study-sticker" aria-hidden="true">💡</div>
+    </div>
   </div>
 </header>
 
-<section class="chat-section" id="chat">
+<section class="chat-section joymind-chat-section" id="chat">
   <div class="section-inner">
+    <div class="joymind-chat-heading">
+      <div class="eyebrow">Your turn</div>
+      <h2>What are you curious about?</h2>
+      <p>Ask in your own words. JoyMind is here to help you explore.</p>
+    </div>
+    <div class="joymind-prompts" aria-label="Try asking">
+      <button type="button" class="joymind-prompt" data-prompt="What can JoyFlow help me do?">What can JoyFlow do?</button>
+      <button type="button" class="joymind-prompt" data-prompt="How does a water cycle work?">Explain a big idea</button>
+      <button type="button" class="joymind-prompt" data-prompt="Tell me about the Joy apps">Explore the Joy apps</button>
+    </div>
     <div class="chat-container">
       <div class="chat-messages" id="chatMessages">
         <div class="chat-message chat-message-bot" id="greeting">Hi! I'm JoyMind. Ask me anything about JoyFlow or Keystroke — try "What features does JoyFlow have?" or "Is Keystroke free?"</div>
@@ -95,8 +934,9 @@
           type="text"
           id="chatInput"
           class="chat-input"
-          placeholder="Ask about JoyFlow, Keystroke, or JoyWeb..."
+          placeholder="Type your question here..."
           autocomplete="off"
+          aria-label="Ask JoyMind a question"
           required
         />
         <button type="submit" class="btn btn-primary chat-send-btn" id="chatSendBtn">Ask</button>
@@ -105,25 +945,25 @@
   </div>
 </section>
 
-<section class="features">
+<section class="features joymind-features">
   <div class="section-inner">
-    <div class="eyebrow">Why JoyMind</div>
-    <h2>An AI that actually knows the Joy family</h2>
+    <div class="eyebrow">Made for curious minds</div>
+    <h2>A friendly place to start exploring</h2>
     <div class="feature-grid">
       <div class="feature-card">
-        <div class="feature-icon">✦</div>
-        <h3>Grounded Answers</h3>
-        <p>Every answer is pulled from real JoyFlow and Keystroke content — not guessed, not hallucinated.</p>
+        <div class="feature-icon" style="--icon-bg: #5b9af6">✦</div>
+        <h3>Ask naturally</h3>
+        <p>Start with the question on your mind. JoyMind responds in clear, helpful language.</p>
       </div>
       <div class="feature-card">
-        <div class="feature-icon">⚡</div>
-        <h3>Fast &amp; Serverless</h3>
-        <p>Runs on Cloudflare Workers with a vector search backend — no server running 24/7.</p>
+        <div class="feature-icon" style="--icon-bg: #ffbd36">↗</div>
+        <h3>Explore the Joy apps</h3>
+        <p>Get answers about JoyFlow, Keystroke, and the projects in the Joy family.</p>
       </div>
       <div class="feature-card">
-        <div class="feature-icon">🔍</div>
-        <h3>Growing Knowledge</h3>
-        <p>JoyMind's knowledge base grows as more Joy projects and docs get added over time.</p>
+        <div class="feature-icon" style="--icon-bg: #7bcbb6">◎</div>
+        <h3>Keep wondering</h3>
+        <p>Follow up, ask another way, and let one question lead you to the next.</p>
       </div>
     </div>
   </div>
@@ -144,7 +984,7 @@
       </svg>
       <div>
         <p class="footer-title">JoyMind</p>
-        <p class="footer-sub">An experimental AI assistant for the Joy family of apps.</p>
+        <p class="footer-sub">A friendly AI for curious minds.</p>
       </div>
     </div>
     <p class="footer-copy">Built independently. Not affiliated with any other company. · <a href="privacy.html" style="color: var(--text-tertiary);">Privacy Policy</a></p>
@@ -153,11 +993,19 @@
 
 <script>
 const WORKER_URL = "https://joymind-worker.joyflow-navin.workers.dev/ask";
+const REQUEST_TIMEOUT_MS = 30000;
 
 const chatMessages = document.getElementById("chatMessages");
 const chatForm = document.getElementById("chatForm");
 const chatInput = document.getElementById("chatInput");
 const chatSendBtn = document.getElementById("chatSendBtn");
+
+document.querySelectorAll(".joymind-prompt").forEach((promptButton) => {
+  promptButton.addEventListener("click", () => {
+    chatInput.value = promptButton.dataset.prompt;
+    chatForm.requestSubmit();
+  });
+});
 
 function addMessage(text, sender) {
   const msg = document.createElement("div");
@@ -214,22 +1062,42 @@ chatForm.addEventListener("submit", async (e) => {
 
   const loadingMsg = addMessage("Thinking...", "bot");
   loadingMsg.classList.add("thinking");
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
     const res = await fetch(WORKER_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question }),
+      signal: controller.signal,
     });
 
-    if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+    if (!res.ok) {
+      throw new Error(`JoyMind's service returned an error (HTTP ${res.status}). Please try again later.`);
+    }
 
-    const data = await res.json();
-    showAnswer(loadingMsg, data.answer || "Sorry, I couldn't find an answer to that.");
+    let data;
+    try {
+      data = await res.json();
+    } catch {
+      throw new Error("JoyMind received an invalid response. Please try again later.");
+    }
+
+    if (!data || typeof data !== "object" || typeof data.answer !== "string" || !data.answer.trim()) {
+      throw new Error("JoyMind's service didn't return an answer. Please try again later.");
+    }
+    showAnswer(loadingMsg, data.answer);
   } catch (err) {
-    showAnswer(loadingMsg, "Something went wrong reaching JoyMind. Please try again in a moment.");
+    const message = err.name === "AbortError"
+      ? "JoyMind took too long to respond. Please try again later."
+      : err instanceof TypeError
+        ? "Couldn't connect to JoyMind. The service may be unavailable; please try again later."
+        : err.message || "Something went wrong reaching JoyMind. Please try again later.";
+    showAnswer(loadingMsg, message);
     console.error(err);
   } finally {
+    clearTimeout(timeoutId);
     chatSendBtn.disabled = false;
     chatInput.focus();
   }
