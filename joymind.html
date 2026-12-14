@@ -9,8 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 
-<!-- New: bold simple font + word-by-word reveal for bot answers.
-     Placed after style.css so it overrides earlier rules. -->
+<!-- Smoother chat animations. Placed after style.css so it overrides earlier rules. -->
 <style>
   .chat-message-bot {
     font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -18,30 +17,63 @@
     white-space: pre-wrap; /* keeps line breaks from the answer */
   }
 
-  /* Each word starts invisible and slightly low, then fades up into place */
+  /* Bubbles glide in: bot from the left, user from the right */
+  .chat-message.chat-message-bot {
+    transform-origin: left bottom;
+    animation: bubbleInBot 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .chat-message.chat-message-user {
+    transform-origin: right bottom;
+    animation: bubbleInUser 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes bubbleInBot {
+    from { opacity: 0; transform: translateY(14px) scale(0.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes bubbleInUser {
+    from { opacity: 0; transform: translateX(18px) scale(0.92); }
+    to   { opacity: 1; transform: translateX(0) scale(1); }
+  }
+
+  /* Each word eases in: fades up from slightly below and sharpens out of a soft blur */
   .word {
     display: inline-block;
     opacity: 0;
-    transform: translateY(6px);
-    animation: wordIn 0.4s ease forwards;
+    transform: translateY(8px);
+    filter: blur(4px);
+    animation: wordIn 0.6s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
   }
   @keyframes wordIn {
-    to { opacity: 1; transform: translateY(0); }
+    to { opacity: 1; transform: translateY(0); filter: blur(0); }
   }
 
-  /* Gentle pulse while waiting for the Worker */
-  .chat-message-bot.thinking {
-    animation: thinkingPulse 1.2s ease-in-out infinite;
+  /* Three bouncing dots while waiting for the Worker */
+  .typing {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 2px;
   }
-  @keyframes thinkingPulse {
-    0%, 100% { opacity: 0.45; }
-    50% { opacity: 1; }
+  .typing span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--purple-light);
+    animation: typingBounce 1.2s ease-in-out infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.15s; }
+  .typing span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30%           { transform: translateY(-6px); opacity: 1; }
   }
 
   /* Respect people who turn off motion on their device */
   @media (prefers-reduced-motion: reduce) {
-    .word { animation: none; opacity: 1; transform: none; }
-    .chat-message-bot.thinking { animation: none; }
+    .chat-message.chat-message-bot,
+    .chat-message.chat-message-user { animation: none; opacity: 1; transform: none; }
+    .word { animation: none; opacity: 1; transform: none; filter: none; }
+    .typing span { animation: none; opacity: 0.8; }
   }
 </style>
 </head>
@@ -87,7 +119,7 @@
   <div class="section-inner">
     <div class="chat-container">
       <div class="chat-messages" id="chatMessages">
-        <div class="chat-message chat-message-bot" id="greeting">Hi! I'm JoyMind. Ask me anything about JoyFlow or Keystroke — try "What features does JoyFlow have?" or "Is Keystroke free?"</div>
+        <div class="chat-message chat-message-bot" id="greeting">Hi! I'm JoyMind. Ask me anything about JoyFlow or Keystroke — try "What features does JoyFlow have?" or "Is Keystroke free?" You can also ask me to draw a flowchart, diagram, or mind map.</div>
       </div>
 
       <form class="chat-input-row" id="chatForm">
@@ -95,7 +127,7 @@
           type="text"
           id="chatInput"
           class="chat-input"
-          placeholder="Ask about JoyFlow, Keystroke, or JoyWeb..."
+          placeholder="Ask anything, or try: draw a flowchart of photosynthesis"
           autocomplete="off"
           required
         />
@@ -151,32 +183,79 @@
   </div>
 </footer>
 
+<script src="joythink.js"></script>
+<script src="joythink.js"></script>
+<script src="joypdf.js"></script>
 <script>
 const WORKER_URL = "https://joymind-worker.joyflow-navin.workers.dev/ask";
+const THINK_URL = WORKER_URL.replace(/\/ask$/, "/think");
+const REQUEST_TIMEOUT_MS = 30000;
+const THINK_TIMEOUT_MS = 60000;
+
+const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 const chatMessages = document.getElementById("chatMessages");
 const chatForm = document.getElementById("chatForm");
 const chatInput = document.getElementById("chatInput");
 const chatSendBtn = document.getElementById("chatSendBtn");
 
+// Smoothly glides the chat down to the newest content for a while,
+// so new messages and the word-by-word reveal never jump.
+let followRaf = 0;
+function followScroll(ms) {
+  cancelAnimationFrame(followRaf);
+  if (REDUCED_MOTION) {
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    return;
+  }
+  const end = performance.now() + ms;
+  const step = (now) => {
+    const target = chatMessages.scrollHeight - chatMessages.clientHeight;
+    chatMessages.scrollTop += (target - chatMessages.scrollTop) * 0.18;
+    if (now < end) {
+      followRaf = requestAnimationFrame(step);
+    } else {
+      chatMessages.scrollTop = target;
+    }
+  };
+  followRaf = requestAnimationFrame(step);
+}
+// If the person scrolls the chat themselves, stop auto-following
+chatMessages.addEventListener("wheel", () => cancelAnimationFrame(followRaf), { passive: true });
+chatMessages.addEventListener("touchstart", () => cancelAnimationFrame(followRaf), { passive: true });
+
 function addMessage(text, sender) {
   const msg = document.createElement("div");
   msg.className = `chat-message chat-message-${sender}`;
   msg.textContent = text;
   chatMessages.appendChild(msg);
-  chatMessages.scrollTop = chatMessages.scrollHeight;
+  followScroll(500);
   return msg;
 }
 
-// Fills a bot bubble with the text, one word at a time, each word fading in.
+// Three bouncing dots, used while a normal answer is loading
+function showTyping(el) {
+  el.textContent = "";
+  const dots = document.createElement("span");
+  dots.className = "typing";
+  dots.setAttribute("aria-label", "JoyMind is thinking");
+  for (let i = 0; i < 3; i++) dots.appendChild(document.createElement("span"));
+  el.appendChild(dots);
+}
+
+// Fills a bot bubble with the text, one word at a time, each word easing in.
 // Uses textContent on every span (never innerHTML), so answers can't inject HTML.
 function showAnswer(el, text) {
+  el.className = "chat-message chat-message-bot";
   el.textContent = "";
-  el.classList.remove("thinking");
 
   // split(/(\s+)/) keeps the spaces and line breaks as their own pieces,
   // so the original spacing is preserved
   const parts = text.trim().split(/(\s+)/);
+  const wordCount = parts.filter((p) => p && !/^\s+$/.test(p)).length;
+
+  // Short answers get a relaxed pace, long answers speed up so they never drag
+  const stagger = Math.max(12, Math.min(32, 1800 / Math.max(wordCount, 1)));
   let wordIndex = 0;
 
   parts.forEach((part) => {
@@ -190,13 +269,12 @@ function showAnswer(el, text) {
     const span = document.createElement("span");
     span.className = "word";
     span.textContent = part;
-    // 40ms between words, capped at 1.5s so long answers don't drag
-    span.style.animationDelay = Math.min(wordIndex * 40, 1500) + "ms";
+    span.style.animationDelay = Math.round(wordIndex * stagger) + "ms";
     el.appendChild(span);
     wordIndex++;
   });
 
-  chatMessages.scrollTop = chatMessages.scrollHeight;
+  followScroll(wordIndex * stagger + 700);
 }
 
 // Animate the opening greeting once when the page loads
@@ -212,24 +290,73 @@ chatForm.addEventListener("submit", async (e) => {
   chatInput.value = "";
   chatSendBtn.disabled = true;
 
-  const loadingMsg = addMessage("Thinking...", "bot");
-  loadingMsg.classList.add("thinking");
+  // JoyThink mode: the question asks for a diagram, flowchart, or mind map
+  let isVisual = false;
+  try {
+    isVisual = typeof JoyThink !== "undefined" && JoyThink.wants(question);
+  } catch (err) {
+    console.error(err);
+  }
+
+  const loadingMsg = addMessage("", "bot");
+  if (isVisual) {
+    try {
+      JoyThink.loading(loadingMsg);
+    } catch (err) {
+      console.error(err);
+      loadingMsg.textContent = "JoyThink is drawing...";
+    }
+  } else {
+    showTyping(loadingMsg);
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    isVisual ? THINK_TIMEOUT_MS : REQUEST_TIMEOUT_MS
+  );
 
   try {
-    const res = await fetch(WORKER_URL, {
+    const res = await fetch(isVisual ? THINK_URL : WORKER_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify(isVisual ? { prompt: question } : { question }),
+      signal: controller.signal,
     });
 
-    if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+    if (!res.ok) {
+      throw new Error(`JoyMind's service returned an error (HTTP ${res.status}). Please try again later.`);
+    }
 
-    const data = await res.json();
-    showAnswer(loadingMsg, data.answer || "Sorry, I couldn't find an answer to that.");
+    let data;
+    try {
+      data = await res.json();
+    } catch {
+      throw new Error("JoyMind received an invalid response. Please try again later.");
+    }
+
+    if (isVisual) {
+      if (!data || typeof data !== "object" || !data.diagram) {
+        throw new Error("JoyThink couldn't draw that. Please try rewording your request.");
+      }
+      JoyThink.show(loadingMsg, data.diagram);
+      followScroll(1200);
+    } else {
+      if (!data || typeof data !== "object" || typeof data.answer !== "string" || !data.answer.trim()) {
+        throw new Error("JoyMind's service didn't return an answer. Please try again later.");
+      }
+      showAnswer(loadingMsg, data.answer);
+    }
   } catch (err) {
-    showAnswer(loadingMsg, "Something went wrong reaching JoyMind. Please try again in a moment.");
+    const message = err.name === "AbortError"
+      ? "JoyMind took too long to respond. Please try again later."
+      : err instanceof TypeError
+        ? "Couldn't connect to JoyMind. The service may be unavailable; please try again later."
+        : err.message || "Something went wrong reaching JoyMind. Please try again later.";
+    showAnswer(loadingMsg, message);
     console.error(err);
   } finally {
+    clearTimeout(timeoutId);
     chatSendBtn.disabled = false;
     chatInput.focus();
   }
