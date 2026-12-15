@@ -4,3 +4,10 @@
 !.dev.vars.example
 .env*
 !.env.example
+
+worker.js
+joymind-worker
+.dev.vars
+.env
+node_modules
+.wrangler
