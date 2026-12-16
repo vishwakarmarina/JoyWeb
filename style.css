@@ -78,7 +78,14 @@ body {
   border: 1px solid var(--glass-border);
   border-radius: 8px;
   padding: 4px;
-  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-tab {
@@ -93,6 +100,7 @@ body {
   border-radius: 6px;
   transition: color 0.2s ease, background 0.2s ease;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .nav-tab:hover {
@@ -441,12 +449,17 @@ body {
   .nav-tabs {
     order: 3;
     width: 100%;
-    justify-content: center;
+    justify-content: space-between;
   }
 
   .nav-tab {
     flex: 1;
     text-align: center;
+    padding: 8px 10px;
+  }
+
+  .nav-cta {
+    display: none;
   }
 
   .hero {
@@ -476,6 +489,14 @@ body {
   .btn-large {
     width: 100%;
     justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .nav-tab {
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    padding: 8px 6px;
   }
 }
 
@@ -599,4 +620,404 @@ body {
   .feature-card, .chat-message {
     opacity: 1 !important;
   }
+}
+/* ============================================================
+   Glass page transitions (works with transition.js)
+   ============================================================ */
+
+/* ---- Leaving: frosted-glass loader ---- */
+.joy-glass-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: rgba(11,10,18,0.35);
+  -webkit-backdrop-filter: blur(0px) saturate(100%);
+  backdrop-filter: blur(0px) saturate(100%);
+  opacity: 0;
+  transition: opacity 0.45s ease, backdrop-filter 0.6s ease, -webkit-backdrop-filter 0.6s ease, background 0.6s ease;
+}
+
+.joy-glass-overlay.show {
+  opacity: 1;
+  background: rgba(11,10,18,0.55);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+
+/* soft glass orbs drifting behind the card */
+.joy-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(8px);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.joy-orb-a {
+  width: 340px;
+  height: 340px;
+  left: 12%;
+  top: 14%;
+  background: radial-gradient(circle at 30% 30%, rgba(139,124,246,0.55), rgba(109,93,246,0) 70%);
+  animation: joyFloatA 5s ease-in-out infinite alternate;
+}
+
+.joy-orb-b {
+  width: 280px;
+  height: 280px;
+  right: 10%;
+  bottom: 12%;
+  background: radial-gradient(circle at 60% 40%, rgba(79,142,247,0.45), rgba(79,142,247,0) 70%);
+  animation: joyFloatB 6s ease-in-out infinite alternate;
+}
+
+.joy-orb-c {
+  width: 200px;
+  height: 200px;
+  right: 30%;
+  top: 8%;
+  background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.18), rgba(255,255,255,0) 70%);
+  animation: joyFloatA 7s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes joyFloatA {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(40px, 30px) scale(1.15); }
+}
+
+@keyframes joyFloatB {
+  from { transform: translate(0, 0) scale(1.05); }
+  to   { transform: translate(-36px, -28px) scale(0.92); }
+}
+
+/* the glass card */
+.joy-glass-card {
+  position: relative;
+  width: min(300px, calc(100vw - 48px));
+  padding: 34px 28px 28px;
+  border-radius: 22px;
+  text-align: center;
+  background: linear-gradient(145deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05));
+  border: 1px solid rgba(255,255,255,0.22);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow:
+    0 24px 60px rgba(0,0,0,0.45),
+    0 0 40px rgba(109,93,246,0.25),
+    inset 0 1px 0 rgba(255,255,255,0.35);
+  overflow: hidden;
+  transform: translateY(18px) scale(0.94);
+  opacity: 0;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s, opacity 0.5s ease 0.1s;
+}
+
+.joy-glass-overlay.show .joy-glass-card {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+/* light sheen sweeping across the glass */
+.joy-glass-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0) 100%);
+  transform: skewX(-18deg);
+  animation: joySheen 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes joySheen {
+  0%   { left: -60%; }
+  60%, 100% { left: 130%; }
+}
+
+/* glass ring loader */
+.joy-ring {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.16);
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.3), rgba(255,255,255,0.04) 60%);
+  box-shadow: inset 0 2px 6px rgba(255,255,255,0.3), 0 8px 24px rgba(109,93,246,0.35);
+}
+
+.joy-ring span {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--purple-light);
+  border-right-color: rgba(139,124,246,0.35);
+  animation: joySpin 1s linear infinite;
+}
+
+@keyframes joySpin {
+  to { transform: rotate(360deg); }
+}
+
+.joy-glass-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--white);
+  margin-bottom: 18px;
+}
+
+/* progress bar fills over the 2 second wait */
+.joy-glass-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.12);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.3);
+  overflow: hidden;
+}
+
+.joy-glass-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--purple-light), var(--cyan-light), var(--purple-light));
+  background-size: 200% 100%;
+  box-shadow: 0 0 12px rgba(139,124,246,0.8);
+  animation: joyFill 1.9s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards, joyShimmer 1.2s linear infinite;
+}
+
+@keyframes joyFill {
+  to { width: 100%; }
+}
+
+@keyframes joyShimmer {
+  to { background-position: -200% 0; }
+}
+
+/* ---- Arriving: frosted glass melts away ---- */
+html.joy-arriving::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  background: rgba(11,10,18,0.55);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  animation: joyMelt 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.1s forwards;
+}
+
+@keyframes joyMelt {
+  to {
+    opacity: 0;
+    background: rgba(11,10,18,0);
+    -webkit-backdrop-filter: blur(0px) saturate(100%);
+    backdrop-filter: blur(0px) saturate(100%);
+  }
+}
+
+/* page content rises out of the blur, section by section */
+html.joy-arriving .hero-inner,
+html.joy-arriving .chat-section .chat-container,
+html.joy-arriving .feedback-page-container,
+html.joy-arriving .policy {
+  animation: joyGlassIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+html.joy-arriving .features .section-inner,
+html.joy-arriving .download .section-inner {
+  animation: joyGlassIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+}
+
+@keyframes joyGlassIn {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .joy-glass-overlay,
+  html.joy-arriving::after {
+    display: none !important;
+  }
+}
+
+/* ============================================================
+   JoyMind announcement popup (works with popup.js)
+   ============================================================ */
+.joy-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(11,10,18,0);
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  opacity: 0;
+  transition: opacity 0.4s ease, background 0.5s ease, backdrop-filter 0.5s ease, -webkit-backdrop-filter 0.5s ease;
+}
+
+.joy-popup.show {
+  opacity: 1;
+  background: rgba(11,10,18,0.55);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.joy-popup-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 36px 30px 28px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.05));
+  border: 1px solid rgba(255,255,255,0.2);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow:
+    0 28px 70px rgba(0,0,0,0.5),
+    0 0 50px rgba(109,93,246,0.28),
+    inset 0 1px 0 rgba(255,255,255,0.32);
+  overflow: hidden;
+  transform: translateY(22px) scale(0.95);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.05s;
+}
+
+.joy-popup.show .joy-popup-card {
+  transform: translateY(0) scale(1);
+}
+
+.joy-popup-card::before {
+  content: "";
+  position: absolute;
+  top: -80px;
+  right: -60px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(139,124,246,0.45), rgba(109,93,246,0) 70%);
+  pointer-events: none;
+}
+
+.joy-popup-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.08);
+  color: var(--white);
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.joy-popup-close:hover {
+  background: rgba(255,255,255,0.18);
+  transform: rotate(90deg);
+}
+
+.joy-popup-close:focus-visible,
+.joy-popup-later:focus-visible,
+.joy-popup-cta:focus-visible {
+  outline: 2px solid var(--purple-light);
+  outline-offset: 3px;
+}
+
+.joy-popup-badge {
+  position: relative;
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--purple-fill);
+  border: 1px solid var(--purple-border);
+  color: var(--purple-light);
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.joy-popup-title {
+  position: relative;
+  font-family: 'Bebas Neue', sans-serif;
+  font-weight: 400;
+  font-size: 32px;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  margin-bottom: 14px;
+  padding-right: 24px;
+}
+
+.joy-popup-text {
+  position: relative;
+  color: var(--text-secondary);
+  font-size: 14.5px;
+  line-height: 1.7;
+  margin-bottom: 26px;
+}
+
+.joy-popup-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.joy-popup-cta {
+  padding: 13px 24px;
+  font-size: 13px;
+  text-transform: uppercase;
+}
+
+.joy-popup-later {
+  background: none;
+  border: none;
+  color: var(--text-tertiary);
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  padding: 8px 4px;
+  transition: color 0.2s ease;
+}
+
+.joy-popup-later:hover {
+  color: var(--white);
+}
+
+@media (max-width: 480px) {
+  .joy-popup-card { padding: 32px 22px 24px; }
+  .joy-popup-title { font-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .joy-popup, .joy-popup-card { transition: none !important; }
 }
